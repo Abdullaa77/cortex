@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { GripVertical, Plus } from 'lucide-react';
 import { useCards } from '@/hooks/useCards';
-import { groupCards, rankAt, type BoardCard, type Column } from '@/lib/ops/cards-view';
+import { groupCards, reorderBand, type BoardCard, type Column } from '@/lib/ops/cards-view';
 import type { CardStatus } from '@/lib/ops/cards';
 
 const AMBER = '#F59E0B';
@@ -45,6 +45,7 @@ function CardView({
   return (
     <div
       data-card={card.id}
+      data-priority={card.priority ?? ''}
       className="min-w-0 rounded-md border bg-surface px-3 py-2"
       style={{ borderColor: waiting ? AMBER : undefined }}
     >
@@ -87,7 +88,7 @@ function ColumnView({
 }: {
   col: Column;
   onPick: (c: BoardCard, p: number) => void;
-  onReorder: (c: BoardCard, others: BoardCard[], index: number) => void;
+  onReorder: (band: BoardCard[], moved: BoardCard, index: number) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -104,14 +105,17 @@ function ColumnView({
       window.removeEventListener('pointerup', done);
       window.removeEventListener('pointercancel', cancel);
       setDragging(null);
-      const others = col.cards.filter((c) => c.id !== card.id);
-      const els = Array.from(list.querySelectorAll<HTMLElement>('[data-card]')).filter((el) => el.dataset.card !== card.id);
+      // Only within the card's own priority band: the column sorts by priority first.
+      const band = col.cards.filter((c) => c.priority === card.priority);
+      const els = Array.from(list.querySelectorAll<HTMLElement>('[data-card]')).filter(
+        (el) => el.dataset.card !== card.id && el.dataset.priority === String(card.priority),
+      );
       let index = els.findIndex((el) => {
         const r = el.getBoundingClientRect();
         return ev.clientY < r.top + r.height / 2;
       });
       if (index === -1) index = els.length;
-      onReorder(card, others, index);
+      onReorder(band, card, index);
     };
     const cancel = () => {
       window.removeEventListener('pointerup', done);
@@ -160,6 +164,13 @@ export default function BoardView() {
       setTab('inbox');
     }
   };
+  const reorderAll = async (band: BoardCard[], card: BoardCard, index: number) => {
+    for (const ch of reorderBand(band, card.id, index)) {
+      const err = await setPriority(ch.id, band[0].priority ?? 4, ch.rank);
+      if (err) return err;
+    }
+    return null;
+  };
   const act = async (p: Promise<string | null>) => setMsg(await p);
 
   return (
@@ -207,7 +218,7 @@ export default function BoardView() {
               <ColumnView
                 col={c}
                 onPick={(card, p) => act(setPriority(card.id, p, null))}
-                onReorder={(card, others, index) => act(setPriority(card.id, card.priority ?? 4, rankAt(others, index)))}
+                onReorder={(band, card, index) => act(reorderAll(band, card, index))}
               />
             </div>
           ))}

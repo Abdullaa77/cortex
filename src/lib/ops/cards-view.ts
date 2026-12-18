@@ -45,15 +45,16 @@ export function groupCards(cards: BoardCard[]): Column[] {
 }
 
 /**
- * The rank for a card dropped at `index` in `others` (the column without the
- * dragged card, in display order). Midpoint of its neighbours; ±1 at the ends.
+ * A drop inside one priority band. `band` is that band in display order, the
+ * dragged card included; `index` is its new place among the OTHER cards.
+ * Ranks start equal (0), so a midpoint would tie: the whole band is numbered
+ * 0..n-1 in the new order and only the cards whose rank changes are returned.
  */
-export function rankAt(others: Pick<BoardCard, 'rank'>[], index: number): number {
-  const i = Math.max(0, Math.min(index, others.length));
-  const before = others[i - 1]?.rank;
-  const after = others[i]?.rank;
-  if (before === undefined && after === undefined) return 0;
-  if (before === undefined) return after! - 1;
-  if (after === undefined) return before + 1;
-  return (before + after) / 2;
+export function reorderBand(band: Pick<BoardCard, 'id' | 'rank'>[], movedId: string, index: number): { id: string; rank: number }[] {
+  const moved = band.find((c) => c.id === movedId);
+  if (!moved) return [];
+  const others = band.filter((c) => c.id !== movedId);
+  const at = Math.max(0, Math.min(index, others.length));
+  const next = [...others.slice(0, at), moved, ...others.slice(at)];
+  return next.map((c, i) => ({ id: c.id, rank: i })).filter((c, i) => band.find((b) => b.id === c.id)!.rank !== i);
 }

@@ -23,9 +23,12 @@ export function useCards() {
   const seq = useRef(0);
 
   const refresh = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
     const mine = ++seq.current;
-    const { data, error: err } = await supabase.from('ops_cards').select(COLS).order('seq', { ascending: true }).limit(1000);
+    const { data, error: err } = await supabase.from('ops_cards').select(COLS).order('seq', { ascending: false }).limit(1000);
     if (mine !== seq.current) return;
     if (err) setError(err.message);
     else {

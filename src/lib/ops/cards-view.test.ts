@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupCards, rankAt, compareCards, type BoardCard } from './cards-view.ts';
+import { groupCards, reorderBand, compareCards, type BoardCard } from './cards-view.ts';
 
 const card = (over: Partial<BoardCard>): BoardCard => ({
   id: 'x', seq: 1, title: 't', body: null, priority: null, rank: 0, status: 'inbox',
@@ -36,17 +36,22 @@ describe('groupCards', () => {
   });
 });
 
-describe('rankAt', () => {
-  test('midpoint, ends, and empty', () => {
-    const o = [{ rank: 1 }, { rank: 3 }];
-    assert.equal(rankAt(o, 1), 2);
-    assert.equal(rankAt(o, 0), 0);
-    assert.equal(rankAt(o, 2), 4);
-    assert.equal(rankAt([], 0), 0);
+describe('reorderBand', () => {
+  const tied = [{ id: 'a', rank: 0 }, { id: 'b', rank: 0 }, { id: 'c', rank: 0 }];
+  test('equal ranks are renumbered so the drop sticks', () => {
+    const ch = reorderBand(tied, 'c', 1); // a, c, b
+    const order = tied.map((t) => ({ ...t, rank: ch.find((x) => x.id === t.id)?.rank ?? t.rank })).sort((x, y) => x.rank - y.rank);
+    assert.equal(order[1].id, 'c');
+    assert.equal(new Set(order.map((o) => o.rank)).size, 3);
   });
-  test('index out of range is clamped', () => {
-    assert.equal(rankAt([{ rank: 1 }], 9), 2);
-    assert.equal(rankAt([{ rank: 1 }], -3), 0);
+  test('dropping where it already is changes nothing once ranks are 0..n-1', () => {
+    assert.deepEqual(reorderBand([{ id: 'a', rank: 0 }, { id: 'b', rank: 1 }], 'a', 0), []);
+  });
+  test('top and bottom, out-of-range index clamped, unknown id ignored', () => {
+    const b = [{ id: 'a', rank: 0 }, { id: 'b', rank: 1 }, { id: 'c', rank: 2 }];
+    assert.deepEqual(reorderBand(b, 'c', 0), [{ id: 'c', rank: 0 }, { id: 'a', rank: 1 }, { id: 'b', rank: 2 }]);
+    assert.deepEqual(reorderBand(b, 'a', 99), [{ id: 'b', rank: 0 }, { id: 'c', rank: 1 }, { id: 'a', rank: 2 }]);
+    assert.deepEqual(reorderBand(b, 'zzz', 0), []);
   });
 });
 
