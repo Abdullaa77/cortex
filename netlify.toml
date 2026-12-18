@@ -1,0 +1,8 @@
+# Netlify deploy (Vercel usage ran out, 2026-12-18). The Next.js runtime plugin is
+# installed automatically for Next.js sites. No scheduled functions: the Telegram
+# jobs are driven by Supabase pg_cron/pg_net calling /api/telegram/cron.
+[build]
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "24"

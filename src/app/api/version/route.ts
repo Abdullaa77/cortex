@@ -25,10 +25,11 @@ export const dynamic = 'force-static';
 
 export function GET() {
   return Response.json({
-    // Set by Vercel at build time. Absent in local dev, which is honest: a dev
-    // server is not a deployment and should not claim a SHA.
-    sha: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
-    ref: process.env.VERCEL_GIT_COMMIT_REF ?? null,
-    env: process.env.VERCEL_ENV ?? 'local',
+    // Set by the host at build time (Netlify COMMIT_REF/BRANCH/CONTEXT, or the
+    // Vercel equivalents). Absent in local dev, which is honest: a dev server is
+    // not a deployment and should not claim a SHA.
+    sha: process.env.COMMIT_REF ?? process.env.VERCEL_GIT_COMMIT_SHA ?? null,
+    ref: process.env.BRANCH ?? process.env.VERCEL_GIT_COMMIT_REF ?? null,
+    env: process.env.CONTEXT ?? process.env.VERCEL_ENV ?? 'local',
   });
 }
