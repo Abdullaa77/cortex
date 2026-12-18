@@ -50,9 +50,12 @@ describe('parseCardOp', () => {
     assert.ok(!parseCardOp({ op: 'ask', id: ID, question: 'x'.repeat(241) }).ok);
   });
 
-  test('priority is an integer 1–4; created_by must be agent:<name>', () => {
-    for (const p of [0, 5, 1.5, '2', null]) assert.ok(!parseCardOp({ op: 'create', title: 't', created_by: 'agent:a', priority: p }).ok, String(p));
-    assert.ok(parseCardOp({ op: 'create', title: 't', created_by: 'agent:a', priority: 4 }).ok);
+  test('an agent create with ANY priority is refused (Scott alone sets it); created_by must be agent:<name>', () => {
+    for (const p of [0, 1, 4, 5, 1.5, '2', null]) {
+      const r = parseCardOp({ op: 'create', title: 't', created_by: 'agent:a', priority: p });
+      assert.ok(!r.ok, String(p));
+      assert.match(r.errors.join(), /Scott does/);
+    }
     for (const by of ['scott', 'agent', 'agent:', 'agent:a b']) assert.ok(!parseCardOp({ op: 'create', title: 't', created_by: by }).ok, by);
   });
 

@@ -27,13 +27,14 @@ const text = (cap = AGENT_TEXT_CAP) => (v: unknown) =>
   typeof v !== 'string' || /^\s*$/.test(v) ? 'must be a non-blank string' : v.length > cap ? `at most ${cap} characters` : null;
 const uuid = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? null : 'must be a uuid');
 const status = (v: unknown) => (typeof v === 'string' && (CARD_STATUSES as readonly string[]).includes(v) ? null : `one of ${CARD_STATUSES.join(', ')}`);
-const priority = (v: unknown) => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 4 ? null : 'an integer 1–4');
+// Scott alone sets priority (lead decision 12-18): an agent that sends one is refused, never ignored.
+const noPriority = () => 'agents cannot set priority — Scott does';
 const createdBy = (v: unknown) => (typeof v === 'string' && CREATED_BY.test(v) ? null : 'agent:<name>');
 
 const OPS: Record<string, { rpc: string; spec: Spec; params: Record<string, string> }> = {
   create: {
     rpc: 'ops_card_agent_create',
-    spec: { title: { required: true, check: text() }, priority: { check: priority }, created_by: { required: true, check: createdBy }, wave_slug: { check: text(200) } },
+    spec: { title: { required: true, check: text() }, priority: { check: noPriority }, created_by: { required: true, check: createdBy }, wave_slug: { check: text(200) } },
     params: { title: 'p_title', priority: 'p_priority', created_by: 'p_created_by', wave_slug: 'p_wave_slug' },
   },
   move: {
