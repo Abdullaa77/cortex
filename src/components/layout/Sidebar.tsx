@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
+  KanbanSquare,
   Home,
   Inbox,
   FolderKanban,
@@ -33,6 +34,7 @@ const navItems = [
   { href: '/finance/transactions', label: 'Transactions', icon: Receipt },
   { href: '/review', label: 'Review', icon: CalendarCheck },
   { href: '/ops', label: 'Ops', icon: Activity },
+  { href: '/board', label: 'Board', icon: KanbanSquare },
 ];
 
 export default function Sidebar({ inboxCount, reviewDue, disciplinePercent }: SidebarProps) {
